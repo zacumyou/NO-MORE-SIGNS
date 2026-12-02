@@ -16,6 +16,8 @@ namespace FirstMapPopup
         [SettingsUISection("General", "RegularRoads")]
         public bool HideSigns { get; set; } = true;
         [SettingsUISection("General", "RegularRoads")]
+        public bool HideStreetSigns { get; set; }
+        [SettingsUISection("General", "RegularRoads")]
         public bool HideTrafficLights { get; set; }
         [SettingsUISection("General", "RegularRoads")]
         public bool HideStreetLights { get; set; }
@@ -28,6 +30,8 @@ namespace FirstMapPopup
 
         [SettingsUISection("General", "Highways")]
         public bool HighwayHideSigns { get; set; } = true;
+        [SettingsUISection("General", "Highways")]
+        public bool HighwayHideStreetSigns { get; set; }
         [SettingsUISection("General", "Highways")]
         public bool HighwayHideTrafficLights { get; set; }
         [SettingsUISection("General", "Highways")]
@@ -56,6 +60,7 @@ namespace FirstMapPopup
             (signs ? 1 : 0) | (signals ? 2 : 0) | (props ? 4 : 0) | (lights ? 8 : 0) | (speeds ? 16 : 0) | (arrows ? 32 : 0);
         private void SetAll(bool value)
         {
+            HideStreetSigns = HighwayHideStreetSigns = value;
             HideSigns = HideTrafficLights = HideProps = HideStreetLights = HideSpeedMarkings = HideRoadArrows = value;
             HighwayHideSigns = HighwayHideTrafficLights = HighwayHideProps = HighwayHideStreetLights = HighwayHideSpeedMarkings = HighwayHideRoadArrows = value;
         }

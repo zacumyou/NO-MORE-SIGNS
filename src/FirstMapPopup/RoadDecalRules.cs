@@ -1,6 +1,6 @@
 namespace FirstMapPopup
 {
-    internal enum RoadObjectKind { None, Sign, TrafficLight, StreetLight, Prop, SpeedMarking, RoadArrow }
+    internal enum RoadObjectKind { None, Sign, TrafficLight, StreetLight, Prop, SpeedMarking, RoadArrow, StreetSign }
 
     internal static class RoadDecalRules
     {

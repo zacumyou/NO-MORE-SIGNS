@@ -80,19 +80,17 @@ GitHub: [https://github.com/zacumyou/NO-MORE-SIGNS](https://github.com/zacumyou/
 ## 지원 언어
 
 **한국어·영어·일본어·중국어(간체·번체)·스페인어** 기본 번역을 지원합니다.</LongDescription>
-  <ModVersion Value="1.4.3" />
-  <GameVersion Value="1.6.*" />
+  <ModVersion Value="1.4.4" />
+  <GameVersion Value="1.7.*" />
   <AccessLevel Value="Public" />
   <Tag Value="Code Mod" />
   <ExternalLink Type="github" Url="https://github.com/zacumyou/NO-MORE-SIGNS" />
   <ForumLink Value="https://forum.paradoxplaza.com/forum/threads/no-more-signs-roadside-props-and-decals-questions-bug-reports.1940756/" />
-  <ChangeLog># 1.4.3
+  <ChangeLog>
+- Hide street name signs separately on regular roads and highways.
+- Updated for Cities: Skylines II 1.7.
 
-- Compatibility maintenance for Cities: Skylines II 1.6.x: synchronized the publishing configuration with the existing 1.6.* compatibility metadata and rebuilt against the installed 1.6.2f1 game assemblies.
-- Replaced the temporary FirstMapPopup name in logs with NO MORE SIGNS / NoMoreSigns.
-- Preserved the assembly identity, saved settings, and road visibility behavior for existing subscribers.
-
-- Cities: Skylines II 1.6.x 호환성 유지보수: 배포 설정을 기존 1.6.* 호환 정보와 일치시키고, 설치된 1.6.2f1 게임 어셈블리로 재빌드했습니다.
-- 로그에 남아 있던 FirstMapPopup 임시 이름을 정리했습니다.
-- 기존 구독자를 위한 어셈블리 식별자, 저장된 설정, 도로 표시 동작을 유지했습니다.</ChangeLog>
+- 일반도로와 고속도로에서 도로명판을 따로 숨길 수 있습니다.
+- Cities: Skylines II 1.7에 대응했습니다.
+</ChangeLog>
 </Publish>

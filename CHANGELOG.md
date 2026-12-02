@@ -1,3 +1,11 @@
+# 1.4.4
+
+- Hide street name signs separately on regular roads and highways.
+- Updated for Cities: Skylines II 1.7.
+
+- 일반도로와 고속도로에서 도로명판을 따로 숨길 수 있습니다.
+- Cities: Skylines II 1.7에 대응했습니다.
+
 # 1.4.3
 
 - Compatibility maintenance for Cities: Skylines II 1.6.x: synchronized the publishing configuration with the existing 1.6.* compatibility metadata and rebuilt against the installed 1.6.2f1 game assemblies.

@@ -88,7 +88,7 @@ namespace FirstMapPopup
         protected override void OnUpdate()
         {
             var s = Mod.Settings;
-            int mask = s == null ? 0 : s.GetMask(false) | (s.GetMask(true) << 6);
+            int mask = s == null ? 0 : s.GetMask(false) | (s.GetMask(true) << 6) | (s.HideStreetSigns ? 1 << 12 : 0) | (s.HighwayHideStreetSigns ? 1 << 13 : 0);
             if (GameManager.instance == null || GameManager.instance.gameMode != GameMode.Game) mask = 0;
             bool settingsChanged = mask != _lastMask;
             // Settings reuse classifications. Periodic reconciliation has the same budget.
@@ -200,7 +200,7 @@ namespace FirstMapPopup
                     // A pole with signal heads belongs to the signal toggle, even if
                     // its mesh is a generic prop. Keep independent signs independent.
                     if (kind == RoadObjectKind.None || (kind == RoadObjectKind.Prop &&
-                        (parentKind == RoadObjectKind.Sign || parentKind == RoadObjectKind.TrafficLight || parentKind == RoadObjectKind.StreetLight)))
+                        (parentKind == RoadObjectKind.StreetSign || parentKind == RoadObjectKind.Sign || parentKind == RoadObjectKind.TrafficLight || parentKind == RoadObjectKind.StreetLight)))
                         kind = parentKind;
                 }
                 if (!EntityManager.HasComponent<Owner>(current)) return RoadObjectKind.None;
@@ -270,7 +270,12 @@ namespace FirstMapPopup
             var kind = RoadObjectKind.None;
             if (EntityManager.HasComponent<TrafficLightData>(prefab)) kind = RoadObjectKind.TrafficLight;
             else if (EntityManager.HasComponent<StreetLightData>(prefab)) kind = RoadObjectKind.StreetLight;
-            else if (EntityManager.HasComponent<TrafficSignData>(prefab)) kind = RoadObjectKind.Sign;
+            else if (EntityManager.HasComponent<TrafficSignData>(prefab))
+            {
+                var types = EntityManager.GetComponentData<TrafficSignData>(prefab).m_TypeMask;
+                kind = types == TrafficSignData.GetTypeMask(TrafficSignType.Street)
+                    ? RoadObjectKind.StreetSign : RoadObjectKind.Sign;
+            }
             else
             {
                 // Detect composite sign/signal poles from their actual child prefabs.
@@ -282,7 +287,8 @@ namespace FirstMapPopup
                         var childKind = ClassifyPrefab(child.m_Prefab, depth + 1);
                         if (childKind == RoadObjectKind.TrafficLight) { kind = childKind; break; }
                         if (childKind == RoadObjectKind.StreetLight) kind = childKind;
-                        if (childKind == RoadObjectKind.Sign && kind == RoadObjectKind.None) kind = childKind;
+                        if (childKind == RoadObjectKind.StreetSign && kind == RoadObjectKind.None) kind = childKind;
+                        if (childKind == RoadObjectKind.Sign && (kind == RoadObjectKind.None || kind == RoadObjectKind.StreetSign)) kind = childKind;
                     }
                 }
                 if (kind == RoadObjectKind.None)
