@@ -1,6 +1,6 @@
 # NO MORE SIGNS
 
-A Cities: Skylines II code mod that hides selected roadside objects and decals. Version **1.4.4**.
+A Cities: Skylines II code mod that hides selected roadside objects and decals. Version **1.4.5**.
 
 [한국어 안내](README.ko.md)
 
@@ -39,7 +39,7 @@ dotnet build src/FirstMapPopup/FirstMapPopup.csproj -c Release
 
 The official build targets deploy the mod to the local Mods folder. `FirstMapPopup` remains the internal project, assembly and installation identity for compatibility; the displayed name is NO MORE SIGNS.
 
-This repository contains the source for [Paradox Mods release 1.4.4](https://mods.paradoxplaza.com/mods/158284/Windows). See [CHANGELOG.md](CHANGELOG.md) for release changes and [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md) for the recorded validation scope. A normal build is for local development and does not publish a new version.
+This repository contains the source for [Paradox Mods release 1.4.5](https://mods.paradoxplaza.com/mods/158284/Windows). See [CHANGELOG.md](CHANGELOG.md) for release changes and [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md) for the recorded validation scope. A normal build is for local development and does not publish a new version.
 
 ## Logic checks
 

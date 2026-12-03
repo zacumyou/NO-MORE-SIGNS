@@ -1,4 +1,4 @@
-# NO MORE SIGNS 1.4.4
+# NO MORE SIGNS 1.4.5
 
 ## 옵션 구성
 옵션 → NO MORE SIGNS → 설정

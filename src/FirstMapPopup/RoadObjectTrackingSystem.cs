@@ -9,6 +9,7 @@ using Game.Tools;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Jobs;
 
 namespace FirstMapPopup
 {
@@ -17,8 +18,9 @@ namespace FirstMapPopup
     {
         private EntityQuery _all, _changed;
         private readonly Dictionary<Entity, RoadObjectKind> _prefabs = new Dictionary<Entity, RoadObjectKind>();
-        private readonly HashSet<Entity> _hidden = new HashSet<Entity>();
-        private readonly HashSet<Entity> _hiddenStreetLights = new HashSet<Entity>();
+        private NativeParallelHashSet<Entity> _hidden;
+        private NativeParallelHashSet<Entity> _hiddenStreetLights;
+        private JobHandle _visibilityReaders;
         private struct Classification { public RoadObjectKind Kind; public int Scope; }
         private readonly Dictionary<Entity, Classification> _instances = new Dictionary<Entity, Classification>();
         private readonly List<Entity> _snapshot = new List<Entity>();
@@ -34,30 +36,28 @@ namespace FirstMapPopup
         private int _lastMask = -1;
         private int _refresh;
 
-        internal int HiddenCount => _hidden.Count;
+        internal bool HasHiddenObjects => !_hidden.IsEmpty;
+        internal bool HasHiddenStreetLights => !_hiddenStreetLights.IsEmpty;
+        internal NativeParallelHashSet<Entity>.ReadOnly HiddenObjects => _hidden.AsReadOnly();
+        internal NativeParallelHashSet<Entity>.ReadOnly HiddenStreetLights => _hiddenStreetLights.AsReadOnly();
 
-        internal bool IsHiddenStreetLightSource(Entity owner)
+        internal void AddVisibilityReader(JobHandle reader)
         {
-            if (_hiddenStreetLights.Count == 0) return false;
-            for (int depth = 0; depth < 32 && EntityManager.Exists(owner); depth++)
-            {
-                if (EntityManager.HasComponent<Deleted>(owner) || EntityManager.HasComponent<Temp>(owner)
-                    || EntityManager.HasComponent<Game.Buildings.Building>(owner)) return false;
-                if (_hiddenStreetLights.Contains(owner)) return true;
-                if (!EntityManager.HasComponent<Owner>(owner)) return false;
-                var next = EntityManager.GetComponentData<Owner>(owner).m_Owner;
-                if (next == owner) return false;
-                owner = next;
-            }
-            return false;
+            if (_visibilityReaders.IsCompleted) CompleteVisibilityReaders();
+            _visibilityReaders = JobHandle.CombineDependencies(_visibilityReaders, reader);
         }
 
-        internal bool IsHidden(Entity entity) => _hidden.Contains(entity)
-            && EntityManager.Exists(entity) && !EntityManager.HasComponent<Deleted>(entity);
+        private void CompleteVisibilityReaders()
+        {
+            _visibilityReaders.Complete();
+            _visibilityReaders = default;
+        }
 
         protected override void OnCreate()
         {
             base.OnCreate();
+            _hidden = new NativeParallelHashSet<Entity>(256, Allocator.Persistent);
+            _hiddenStreetLights = new NativeParallelHashSet<Entity>(64, Allocator.Persistent);
             _prefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
             var required = new[] { ComponentType.ReadOnly<Owner>(), ComponentType.ReadOnly<PrefabRef>() };
             var excluded = new[] { ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>(),
@@ -100,16 +100,20 @@ namespace FirstMapPopup
                     foreach (var entity in all)
                         if (_members.Add(entity)) _snapshot.Add(entity);
                 // Include formerly hidden objects whose ownership/type has changed.
-                foreach (var entity in _hidden)
-                    if (_members.Add(entity)) _snapshot.Add(entity);
+                using (var hidden = _hidden.ToNativeArray(Allocator.Temp))
+                    foreach (var entity in hidden)
+                    {
+                        if (!EntityManager.Exists(entity) || EntityManager.HasComponent<Deleted>(entity))
+                        {
+                            SetVisibility(entity, false, false);
+                        }
+                        else if (_members.Add(entity)) _snapshot.Add(entity);
+                    }
                 _initialized = true;
                 _instances.Clear();
                 _prefabs.Clear();
                 _cursor = 0;
                 _refresh = 300;
-                // Purge destroyed objects without issuing redundant render invalidations.
-                _hidden.RemoveWhere(e => !EntityManager.Exists(e) || EntityManager.HasComponent<Deleted>(e));
-                _hiddenStreetLights.RemoveWhere(e => !_hidden.Contains(e));
             }
             if (settingsChanged) _cursor = 0;
             using (var changed = _changed.ToEntityArray(Allocator.Temp))
@@ -156,8 +160,7 @@ namespace FirstMapPopup
             if (!EntityManager.Exists(entity) || EntityManager.HasComponent<Deleted>(entity)
                 || EntityManager.HasComponent<Temp>(entity) || !EntityManager.HasComponent<PrefabRef>(entity))
             {
-                _hidden.Remove(entity);
-                _hiddenStreetLights.Remove(entity);
+                SetVisibility(entity, false, false);
                 _instances.Remove(entity);
                 return false;
             }
@@ -167,11 +170,32 @@ namespace FirstMapPopup
                 _instances[entity] = classification;
             }
             bool hide = RoadVisibilityRules.ShouldHide(mask, classification.Scope, classification.Kind);
-            bool transition = hide ? _hidden.Add(entity) : _hidden.Remove(entity);
-            if (hide && classification.Kind == RoadObjectKind.StreetLight) _hiddenStreetLights.Add(entity);
-            else _hiddenStreetLights.Remove(entity);
+            bool transition = SetVisibility(entity, hide, hide && classification.Kind == RoadObjectKind.StreetLight);
             if (transition) QueueRenderRefresh(commands, entity);
             return transition;
+        }
+
+        private bool SetVisibility(Entity entity, bool hidden, bool streetLightHidden)
+        {
+            bool wasHidden = _hidden.Contains(entity);
+            bool wasStreetLightHidden = wasHidden && _hiddenStreetLights.Contains(entity);
+            bool changed = wasHidden != hidden;
+            bool lightChanged = wasStreetLightHidden != streetLightHidden;
+            if (!changed && !lightChanged) return false;
+
+            // Rendering can keep reading both sets until the tracker actually changes one.
+            CompleteVisibilityReaders();
+            if (changed)
+            {
+                if (hidden) _hidden.Add(entity);
+                else _hidden.Remove(entity);
+            }
+            if (lightChanged)
+            {
+                if (streetLightHidden) _hiddenStreetLights.Add(entity);
+                else _hiddenStreetLights.Remove(entity);
+            }
+            return changed;
         }
 
         private RoadObjectKind ClassifyRoadInstance(Entity entity, out int roadScope)
@@ -325,7 +349,8 @@ namespace FirstMapPopup
 
         public void ReleaseAll()
         {
-            if (_hidden.Count == 0 || World == null || !World.IsCreated) return;
+            CompleteVisibilityReaders();
+            if (_hidden.IsEmpty || World == null || !World.IsCreated) return;
             using (var commands = new EntityCommandBuffer(Allocator.Temp))
             {
                 foreach (var entity in _hidden) QueueRenderRefresh(commands, entity);
@@ -333,6 +358,14 @@ namespace FirstMapPopup
             }
             _hidden.Clear();
             _hiddenStreetLights.Clear();
+        }
+
+        protected override void OnDestroy()
+        {
+            CompleteVisibilityReaders();
+            _hidden.Dispose();
+            _hiddenStreetLights.Dispose();
+            base.OnDestroy();
         }
     }
 }

@@ -31,7 +31,7 @@ namespace FirstMapPopup
             var world = World.DefaultGameObjectInjectionWorld;
             if (world != null && world.IsCreated)
             {
-                world.GetExistingSystemManaged<StreetLightFilterSystem>()?.Restore();
+                world.GetExistingSystemManaged<StreetLightFilterSystem>()?.FinishRestore();
                 world.GetExistingSystemManaged<RoadObjectTrackingSystem>()?.ReleaseAll();
             }
             Settings?.UnregisterInOptionsUI();

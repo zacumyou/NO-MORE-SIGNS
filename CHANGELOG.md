@@ -1,3 +1,9 @@
+# 1.4.5
+
+- Reduced rendering overhead when hiding roadside objects and street lights.
+
+- 도로 소품과 가로등을 숨길 때 렌더링 부하를 줄였습니다.
+
 # 1.4.4
 
 - Hide street name signs separately on regular roads and highways.
