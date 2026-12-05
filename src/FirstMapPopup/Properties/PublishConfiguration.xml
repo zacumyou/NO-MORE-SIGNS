@@ -80,15 +80,11 @@ GitHub: [https://github.com/zacumyou/NO-MORE-SIGNS](https://github.com/zacumyou/
 ## 지원 언어
 
 **한국어·영어·일본어·중국어(간체·번체)·스페인어** 기본 번역을 지원합니다.</LongDescription>
-  <ModVersion Value="1.4.5" />
+  <ModVersion Value="1.4.5.1" />
   <GameVersion Value="1.7.*" />
   <AccessLevel Value="Public" />
   <Tag Value="Code Mod" />
   <ExternalLink Type="github" Url="https://github.com/zacumyou/NO-MORE-SIGNS" />
   <ForumLink Value="https://forum.paradoxplaza.com/forum/threads/no-more-signs-roadside-props-and-decals-questions-bug-reports.1940756/" />
-  <ChangeLog>
-- Reduced rendering overhead when hiding roadside objects and street lights.
-
-- 도로 소품과 가로등을 숨길 때 렌더링 부하를 줄였습니다.
-</ChangeLog>
+  <ChangeLog>Updated the thumbnail. / 썸네일을 변경했습니다.</ChangeLog>
 </Publish>
